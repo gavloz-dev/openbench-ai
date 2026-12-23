@@ -283,6 +283,8 @@ v0.5.0: pairwise LLM-as-judge with order swapping and bias checks.
 | `--criteria` |  |  |  | Text file with judging criteria (replaces the default). |
 | `--criteria-preset` |  |  | `conciseness`, `correctness`, `helpfulness`, `rigour`, `safety` | Built-in criteria preset: conciseness, correctness, helpfulness, rigour, safety. |
 | `--show-reference` |  |  |  | Show the reference answer to the judge. |
+| `--dry-run` |  |  |  | v0.6.0: show pair and request counts without calling the judge or writing a report. |
+| `--limit` |  |  |  | v0.6.0: judge at most N matched pairs in record ID order. |
 | `--experiments-dir` |  |  |  | Directory holding the runs named by --runs (default: experiments). |
 | `--cache-dir` |  |  |  | Directory of cached judge responses (default: .openbench_cache in the current directory). |
 | `--no-cache` |  |  |  | Do not read or write the judge response cache. |

@@ -885,6 +885,10 @@ def build_parser() -> argparse.ArgumentParser:
     criteria_group.add_argument("--criteria-preset", choices=sorted(CRITERIA_PRESETS), default=None,
                                 help="Built-in criteria preset: " + ", ".join(sorted(CRITERIA_PRESETS)) + ".")
     judge_parser.add_argument("--show-reference", action="store_true", help="Show the reference answer to the judge.")
+    judge_parser.add_argument("--dry-run", action="store_true",
+                              help="v0.6.0: show pair and request counts without calling the judge or writing a report.")
+    judge_parser.add_argument("--limit", type=_positive_int, default=None, metavar="N",
+                              help="v0.6.0: judge at most N matched pairs in record ID order.")
     judge_parser.add_argument(
         "--experiments-dir", type=str, default=None,
         help="Directory holding the runs named by --runs (default: experiments).",
@@ -3839,7 +3843,7 @@ def _handle_judge(args: argparse.Namespace) -> int:
     """`openbench judge` (v0.5.0): pairwise LLM-as-judge with bias controls."""
     from openbench import preferences as prefs
     from openbench.agreement import agreement_report
-    from openbench.judge import DEFAULT_CRITERIA, PairwiseJudge
+    from openbench.judge import DEFAULT_CRITERIA, PairwiseJudge, eligible_record_ids
     from openbench.reporting_v050 import render_judge
     from openbench.security import redact_sensitive_data
 
@@ -3863,6 +3867,15 @@ def _handle_judge(args: argparse.Namespace) -> int:
         if sources[0].source_id == sources[1].source_id:
             sources[0].source_id += "#1"
             sources[1].source_id += "#2"
+    eligible = eligible_record_ids(sources[0], sources[1])
+    selected = eligible[:args.limit] if args.limit is not None else eligible
+    if args.dry_run:
+        print(f"Pairs to judge: {len(selected)} of {len(eligible)} matched pairs")
+        print(f"Judge requests: {2 * len(selected)} (two per pair)")
+        return 0
+    if not eligible:
+        print("Error: No record has a valid response from both models; nothing to judge", file=sys.stderr)
+        return 1
     extra = {"api_key_env": args.api_key_env} if args.api_key_env else {}
     judge_adapter = _instantiate_provider_from_args_or_profile(
         provider_name=args.judge_provider, model_name=args.judge_model, model_version="latest",
@@ -3878,7 +3891,9 @@ def _handle_judge(args: argparse.Namespace) -> int:
     judge = PairwiseJudge(judge_adapter, criteria=criteria, criteria_preset=args.criteria_preset,
                           show_reference=args.show_reference, execution_config=exec_cfg,
                           cache=cache, analysis_seed=args.seed, resamples=args.resamples)
-    result = judge.judge_sources(sources[0], sources[1]).to_dict()
+    result = judge.judge_sources(sources[0], sources[1], record_ids=selected).to_dict()
+    if args.limit is not None:
+        result["pairs_available"] = len(eligible)
     if args.key or args.annotations:
         if not (args.key and args.annotations):
             print("Error: --key and --annotations must be given together.", file=sys.stderr)
