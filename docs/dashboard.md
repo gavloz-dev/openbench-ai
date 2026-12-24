@@ -166,6 +166,20 @@ counts. A dash means usage or cost data is unavailable, for example when pricing
 A run's page also shows the median and 95th-percentile request latency in ms next to the
 estimated cost, or `unavailable` when the run has no usable latency data.
 
+### See how a score moved
+
+Open **Filters** and choose one model and one dataset. When at least two completed runs match, a
+**Trend** table appears above the runs, with the oldest run first. It shows each score, the change
+from the run before, and the estimated cost.
+
+Runs with another system prompt, temperature or other settings stand in the same table, so a
+change can come from the settings and not from the model. The provider is shown beside each run when
+there is more than one, and so is a [variant name](model_comparison.md) if the run has one.
+
+A dash in place of a change means that the two runs can't be compared: they answered other tasks,
+one belongs to a test that stopped early, or the metric's version, its options or the text
+normalization changed. A new price for a judge model doesn't matter. A change can also be luck: `openbench analyze` tells you how sure it is.
+
 ### Safety
 
 - **Read-only.** It only reads files; it answers `GET` and `HEAD` and refuses everything else.
